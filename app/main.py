@@ -1,38 +1,36 @@
-"""FastAPI entrypoint for the Mini Ticket Tracker starter repo."""
+"""FastAPI entrypoint for the Mini Ticket Tracker."""
 
 from contextlib import asynccontextmanager
 import os
 from pathlib import Path
 
 from dotenv import load_dotenv
-from fastapi import FastAPI, HTTPException, status
+from fastapi import FastAPI, HTTPException, status as http_status
 
 from app import db
-from app.schemas import TicketCreate, TicketOut, TicketUpdate
+from app.schemas import TicketCreate, TicketOut, TicketUpdate, Priority, Status
 
-# Load variables from `.env` (like DB_PATH) before calling `os.getenv(...)`.
 load_dotenv()
 
 DEFAULT_DB_PATH = Path(os.getenv("DB_PATH", "tickets.db"))
 
 
 def create_app(db_path: Path | None = None) -> FastAPI:
-    """Create a FastAPI app configured with the given SQLite database path (isolated for pytest)."""
     resolved_db = db_path or DEFAULT_DB_PATH
+
     if db_path is not None:
         db.init_db(resolved_db)
 
-    # What is `@asynccontextmanager` + `lifespan`?
-    # FastAPI runs code BEFORE `yield` once when the server starts up (creating the SQLite table),
-    # and runs any code AFTER `yield` once when the server shuts down (Ctrl+C).
-    # Mental model: like `beforeAll` / `afterAll` in JS tests or `IHostedService` in C#.
     @asynccontextmanager
     async def lifespan(_app: FastAPI):
         db.init_db(resolved_db)
         yield
 
-    application = FastAPI(title="Mini Ticket Tracker API", version="0.1.0", lifespan=lifespan)
-    # `application.state` stores app-wide config (like which SQLite file to use).
+    application = FastAPI(
+        title="Mini Ticket Tracker API",
+        version="0.2.0",
+        lifespan=lifespan,
+    )
     application.state.db_path = resolved_db
 
     @application.get("/health")
@@ -40,17 +38,28 @@ def create_app(db_path: Path | None = None) -> FastAPI:
         return {"status": "ok"}
 
     @application.get("/tickets", response_model=list[TicketOut])
-    def get_tickets() -> list[dict]:
-        return db.list_tickets(application.state.db_path)
+    def get_tickets(
+        priority: Priority | None = None,
+        status: Status | None = None,
+    ) -> list[dict]:
+        return db.list_tickets(
+            application.state.db_path,
+            priority=priority,
+            status=status,
+        )
 
-    @application.post("/tickets", response_model=TicketOut, status_code=status.HTTP_201_CREATED)
+    @application.post(
+        "/tickets",
+        response_model=TicketOut,
+        status_code=http_status.HTTP_201_CREATED,
+    )
     def post_ticket(payload: TicketCreate) -> dict:
-        # FastAPI already validated `payload` against `TicketCreate` before this line runs.
         if not payload.title.strip():
             raise HTTPException(
-                status_code=status.HTTP_422_UNPROCESSABLE_CONTENT,
+                status_code=http_status.HTTP_422_UNPROCESSABLE_CONTENT,
                 detail="Title cannot be blank whitespace.",
             )
+
         return db.create_ticket(
             application.state.db_path,
             title=payload.title,
@@ -63,18 +72,35 @@ def create_app(db_path: Path | None = None) -> FastAPI:
         updated = db.update_ticket(
             application.state.db_path,
             ticket_id,
-            payload.status,
-            payload.priority,
+            status=payload.status,
+            priority=payload.priority,
         )
 
         if updated is None:
             raise HTTPException(
-                status_code=status.HTTP_404_NOT_FOUND,
+                status_code=http_status.HTTP_404_NOT_FOUND,
                 detail="Ticket not found",
             )
 
         return updated
+
+    @application.delete(
+        "/tickets/{ticket_id}",
+        status_code=http_status.HTTP_204_NO_CONTENT,
+    )
+    def remove_ticket(ticket_id: int) -> None:
+        deleted = db.delete_ticket(
+            application.state.db_path,
+            ticket_id,
+        )
+
+        if not deleted:
+            raise HTTPException(
+                status_code=http_status.HTTP_404_NOT_FOUND,
+                detail="Ticket not found",
+            )
+
     return application
 
-# Default FastAPI instance loaded by `uvicorn app.main:app --reload`.
+
 app = create_app()
