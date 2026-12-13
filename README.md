@@ -1,37 +1,39 @@
-# Mini Task/Ticket Tracker
+# Mini Task / Ticket Tracker
 
-A task and ticket management application built with **FastAPI, SQLite, Pydantic, Streamlit, and pytest**.
+A task management application built with **FastAPI, SQLite, Pydantic, Streamlit, and pytest** as part of the NED AI Engineering Bootcamp — Week 1, Day 2, Class 5 project.
 
-This project was developed as part of the NED AI Engineering Bootcamp – Class 5 integration assignment.
+The application allows users to create, view, filter, update, and delete tickets through an interactive Streamlit interface connected to a FastAPI backend.
 
 ## Features
 
-- Create tickets with a title, description, and priority.
-- View all existing tickets.
-- Update ticket status.
-- Store ticket information in an SQLite database.
-- Validate user input using Pydantic.
-- Handle missing tickets with HTTP 404 responses.
-- Test API functionality using pytest.
-- Interact with the application through a Streamlit interface.
+- **Create Tickets:** Add tickets with a title, description, and priority.
+- **View Tickets:** Retrieve and display saved tickets from the SQLite database.
+- **Update Tickets:** Change a ticket's status and/or priority.
+- **Filter Tickets:** Filter tickets by priority, status, or both.
+- **Delete Tickets:** Remove tickets with a confirmation step.
+- **Timestamp Display:** Show formatted ticket creation dates and times.
+- **Input Validation:** Validate ticket titles, priorities, and statuses using Pydantic.
+- **Error Handling:** Return appropriate HTTP errors, including 404 for tickets that do not exist.
+- **Automated Testing:** Verify API functionality and validation using pytest.
+- **Interactive UI:** Manage tickets through a Streamlit frontend.
 
 ## Tech Stack
 
 | Technology | Purpose |
 |---|---|
-| Python | Main programming language |
+| Python | Core programming language |
 | FastAPI | Backend REST API |
-| SQLite | Database |
-| Pydantic | Data validation and schemas |
-| Streamlit | User interface |
-| HTTPX | HTTP requests from Streamlit |
-| Pytest | Automated testing |
+| SQLite | Database storage |
+| Pydantic | Data validation |
+| Streamlit | Interactive frontend |
+| HTTPX | API communication |
+| pytest | Automated testing |
 | Git & GitHub | Version control |
 
 ## Project Structure
 
 ```text
-ticket_tracker_API/
+ticket-tracker/
 │
 ├── app/
 │   ├── __init__.py
@@ -51,19 +53,21 @@ ticket_tracker_API/
 └── requirements.txt
 ```
 
-## Setup and Installation
+The SQLite database is created automatically when the application starts.
+
+## Installation and Setup
 
 ### 1. Clone the repository
 
 ```bash
-git clone <your-github-repository-url>
-cd ticket_tracker_API
+git clone https://github.com/Rida3535/ticket-tracker.git
+cd ticket-tracker
 ```
 
 ### 2. Create a virtual environment
 
 ```bash
-python -m venv .venv
+py -3.13 -m venv .venv
 ```
 
 ### 3. Activate the virtual environment
@@ -74,59 +78,69 @@ python -m venv .venv
 .\.venv\Scripts\Activate.ps1
 ```
 
-**macOS/Linux:**
-
-```bash
-source .venv/bin/activate
-```
-
 ### 4. Install dependencies
 
 ```bash
-pip install -r requirements.txt
+python -m pip install -r requirements.txt
 ```
 
 ### 5. Configure environment variables
 
-Create a `.env` file in the project root and copy the configuration from `.env.example`.
+Copy `.env.example` and create a local `.env` file.
 
-The application uses environment variables for database and API configuration.
+**Windows PowerShell:**
 
-## Run the Application
-
-The application requires two running processes.
-
-### Terminal 1: Start the FastAPI backend
-
-```bash
-uvicorn app.main:app --reload
+```powershell
+Copy-Item .env.example .env
 ```
 
-Backend URL:
+Keep `.env` private. Do not commit it to Git.
 
+## Running the Application
+
+The application requires the FastAPI backend and Streamlit frontend to run in separate terminals.
+
+### 1. Start the FastAPI backend
+
+```bash
+python -m uvicorn app.main:app --reload
+```
+
+The API will be available at:
+
+```text
 http://127.0.0.1:8000
-
-Interactive API documentation:
-
-http://127.0.0.1:8000/docs
-
-Health check:
-
-http://127.0.0.1:8000/health
-
-### Terminal 2: Start the Streamlit frontend
-
-Activate the virtual environment in the second terminal, then run:
-
-```bash
-streamlit run ui/streamlit_app.py
 ```
 
-Frontend URL:
+**FastAPI Interactive Documentation:**
 
-http://localhost:8501
+```text
+http://127.0.0.1:8000/docs
+```
 
-Keep both terminals running while using the application.
+**Health Check:**
+
+```text
+http://127.0.0.1:8000/health
+```
+
+Expected response:
+
+```json
+{
+  "status": "ok"
+}
+```
+
+### 2. Start the Streamlit frontend
+
+Open a second terminal, activate the virtual environment, and run:
+
+```bash
+python -m streamlit run ui/streamlit_app.py
+```
+
+The interactive application will open in your browser.
 
 ## API Endpoints
 
@@ -135,38 +149,70 @@ Keep both terminals running while using the application.
 | GET | `/health` | Check API health |
 | POST | `/tickets` | Create a new ticket |
 | GET | `/tickets` | Retrieve all tickets |
-| PATCH | `/tickets/{ticket_id}` | Update ticket status or priority |
+| PATCH | `/tickets/{ticket_id}` | Update ticket status and/or priority |
+| DELETE | `/tickets/{ticket_id}` | Delete a ticket |
 
-### Ticket Priorities
+### Filtering Tickets
 
+The GET endpoint supports optional priority and status filters.
+
+Example:
+
+```text
+GET /tickets?priority=high
+```
+
+```text
+GET /tickets?status=open
+```
+
+```text
+GET /tickets?priority=high&status=open
+```
+
+### Supported Values
+
+**Priority:**
 - `low`
 - `medium`
 - `high`
 
-### Ticket Statuses
-
+**Status:**
 - `open`
 - `in_progress`
 - `done`
 
-## Run Automated Tests
+Invalid values and empty ticket titles are rejected with HTTP 422 responses. Requests for nonexistent ticket IDs return HTTP 404.
 
-Run the test suite from the project root:
+## Running Tests
+
+Run the automated test suite from the project root:
 
 ```bash
 pytest -v
 ```
 
+The tests use temporary database files through pytest's `tmp_path` fixture to prevent test operations from affecting the application's local database.
+
 ### Test Coverage
 
-The project includes five automated tests:
+The test suite includes 10 tests covering:
 
-1. Health endpoint response.
+1. API health check.
 2. Ticket creation and retrieval.
-3. Ticket status update.
-4. Invalid priority validation (HTTP 422).
-5. Missing ticket handling (HTTP 404).
+3. Ticket status updates.
+4. Invalid priority validation.
+5. Updating a nonexistent ticket (404).
+6. Filtering tickets by priority.
+7. Filtering tickets by status.
+8. Filtering by both priority and status.
+9. Successful ticket deletion.
+10. Deleting a nonexistent ticket (404).
 
-**Latest test result: 5 passed.**
+**Latest test result: 10 passed.**
 
-Each test
+## Conclusion
+
+This project brings together backend API development, database integration, data validation, frontend development, and automated testing in a single functional ticket management application.
+
+It provides practical experience in building and testing a complete Python application, from database operations to an interactive user interface.
