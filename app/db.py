@@ -9,7 +9,7 @@ from datetime import UTC, datetime
 from pathlib import Path
 from typing import Any
 
-from streamlit import status
+# from streamlit import status
 
 
 def _connect(db_path: Path) -> sqlite3.Connection:

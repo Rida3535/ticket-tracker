@@ -69,9 +69,9 @@ def create_app(db_path: Path | None = None) -> FastAPI:
 
         if updated is None:
             raise HTTPException(
-            status_code=404,
-            detail="Ticket not found",
-        )
+                status_code=status.HTTP_404_NOT_FOUND,
+                detail="Ticket not found",
+            )
 
         return updated
     return application
